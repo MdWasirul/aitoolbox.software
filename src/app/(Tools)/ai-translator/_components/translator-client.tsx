@@ -1,48 +1,60 @@
-"use client"
+"use client";
 
-import { useState, useRef, useEffect } from "react"
-import { TranslatorForm, TranslatorFormValues } from "./translator-form"
-import { TranslatorOutput } from "./translator-output"
-import { Progress } from "@/components/ui/progress"
-import { toast } from "sonner"
+import { useState, useRef, useEffect } from "react";
+import { TranslatorForm, TranslatorFormValues } from "./translator-form";
+import { TranslatorOutput } from "./translator-output";
+import { Progress } from "@/components/ui/progress";
+import { toast } from "sonner";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@/components/ui/collapsible"
-import { Button } from "@/components/ui/button"
-import { ChevronsUpDown, Globe, Languages } from "lucide-react"
-import { useIsMobile } from "@/hooks/use-mobile"
-import Link from "next/link"
+} from "@/components/ui/collapsible";
+import { Button } from "@/components/ui/button";
+import {
+  ChevronsUpDown,
+  Globe,
+  Languages,
+  ThumbsUp,
+  HelpCircle,
+  Settings,
+  Send,
+  Clock,
+  Star,
+  FileEdit,
+} from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
+import Link from "next/link";
+import NativeBannerAd from "@/components/ads/NativeBannerAd";
 
 export default function TranslatorClient() {
-  const [translatedText, setTranslatedText] = useState("")
-  const [targetLanguage, setTargetLanguage] = useState("")
-  const [isLoading, setIsLoading] = useState(false)
-  const [progress, setProgress] = useState(0)
-  const [error, setError] = useState<string | null>(null)
-  const [isOutputOpen, setIsOutputOpen] = useState(false)
+  const [translatedText, setTranslatedText] = useState("");
+  const [targetLanguage, setTargetLanguage] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [isOutputOpen, setIsOutputOpen] = useState(false);
 
-  const outputRef = useRef<HTMLDivElement>(null)
-  const isMobile = useIsMobile()
+  const outputRef = useRef<HTMLDivElement>(null);
+  const isMobile = useIsMobile();
 
   const handleFormSubmit = async (data: TranslatorFormValues) => {
-    setIsLoading(true)
-    setTranslatedText("")
-    setError(null)
-    setProgress(0)
-    setIsOutputOpen(true) // Open on submit
-    setTargetLanguage(data.targetLanguage)
+    setIsLoading(true);
+    setTranslatedText("");
+    setError(null);
+    setProgress(0);
+    setIsOutputOpen(true); // Open on submit
+    setTargetLanguage(data.targetLanguage);
 
     const interval = setInterval(() => {
-      setProgress(prev => {
+      setProgress((prev) => {
         if (prev >= 95) {
-          clearInterval(interval)
-          return prev
+          clearInterval(interval);
+          return prev;
         }
-        return prev + 5
-      })
-    }, 200)
+        return prev + 5;
+      });
+    }, 200);
 
     try {
       // Construct a comprehensive prompt for the AI
@@ -80,42 +92,46 @@ ${data.text}
             max_tokens: 2000,
           },
         }),
-      })
+      });
 
-      clearInterval(interval)
-      setProgress(100)
+      clearInterval(interval);
+      setProgress(100);
 
       if (!response.ok) {
         let errorData;
         try {
           errorData = await response.json();
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        } catch (_) {
-          errorData = { error: "An unexpected error occurred. Please try again." }
+        } catch (error) {
+          errorData = {
+            error: "An unexpected error occurred. Please try again.",
+          };
         }
-        throw new Error(errorData.error || `Request failed with status ${response.status}`);
+        throw new Error(
+          errorData.error || `Request failed with status ${response.status}`
+        );
       }
 
-      const result = await response.json()
-      setTranslatedText(result.data)
+      const result = await response.json();
+      setTranslatedText(result.data);
       toast.success("Translation Complete!", {
         description: `Successfully translated to ${data.targetLanguage}.`,
-      })
+      });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "An unknown error occurred.";
-      console.error("Translation Error:", error)
-      setError(message)
-      toast.error(message)
+      const message =
+        error instanceof Error ? error.message : "An unknown error occurred.";
+      console.error("Translation Error:", error);
+      setError(message);
+      toast.error(message);
     } finally {
-      setIsLoading(false)
-      setTimeout(() => setProgress(0), 1000)
+      setIsLoading(false);
+      setTimeout(() => setProgress(0), 1000);
     }
-  }
+  };
 
   useEffect(() => {
     if ((translatedText || error) && isMobile && outputRef.current) {
       setTimeout(() => {
-        outputRef.current?.scrollIntoView({ behavior: 'smooth' });
+        outputRef.current?.scrollIntoView({ behavior: "smooth" });
       }, 100);
     }
   }, [translatedText, error, isMobile]);
@@ -125,17 +141,20 @@ ${data.text}
       <div className="container mx-auto p-4 md:p-8">
         <div className="max-w-4xl mx-auto">
           <header className="text-center mb-10">
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
+            <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-black">
               AI Translator
             </h1>
-            <p className="text-muted-foreground mt-3 max-w-2xl mx-auto">
+            <p className="text-gray-600 mt-3 max-w-2xl mx-auto">
               Translate text between multiple languages with AI-powered accuracy and natural fluency.
             </p>
           </header>
 
           <main className="space-y-8">
             <div>
-              <TranslatorForm onSubmit={handleFormSubmit} isLoading={isLoading} />
+              <TranslatorForm
+                onSubmit={handleFormSubmit}
+                isLoading={isLoading}
+              />
             </div>
 
             <div ref={outputRef}>
@@ -145,27 +164,32 @@ ${data.text}
                 className="w-full"
               >
                 {(isLoading || translatedText || error) && (
-                  <div className="flex items-center justify-between rounded-t-lg border bg-gradient-to-r from-blue-50 to-cyan-50 px-4 py-3">
+                  <div className="flex items-center justify-between rounded-t-lg border border-gray-200 px-4 py-3">
                     <h4 className="font-semibold flex items-center gap-2">
-                      <Globe className="h-4 w-4 text-blue-600" />
-                      <span className="bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
+                      <Globe className="h-4 w-4 text-black" />
+                      <span className="text-black">
                         Translation Result
                       </span>
                     </h4>
                     <CollapsibleTrigger asChild>
-                      <Button variant="ghost" size="sm" className="w-9 p-0 hover:bg-blue-100">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-9 p-0 hover:bg-blue-100"
+                      >
                         <ChevronsUpDown className="h-4 w-4 text-blue-600" />
                         <span className="sr-only">Toggle</span>
                       </Button>
                     </CollapsibleTrigger>
                   </div>
                 )}
-                
+
                 <CollapsibleContent>
                   <div className="space-y-4">
                     {isLoading && (
                       <div className="w-full">
-                        <Progress value={progress} className="h-2 bg-blue-100" />
+
+                        <Progress value={progress} className="h-2 bg-gray-100" />
                       </div>
                     )}
                     {error && !isLoading && (
@@ -182,52 +206,113 @@ ${data.text}
                 </CollapsibleContent>
               </Collapsible>
             </div>
-            
-            {/* Related tools section */}
-            <div className="mt-12 border-t pt-8">
-              <h2 className="text-xl font-semibold mb-4 text-blue-800">Related Tools</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                <Link 
-                  href="/grammar-fixer" 
-                  className="p-4 border rounded-lg hover:bg-blue-50 transition-colors flex items-center gap-3"
-                >
-                  <div className="bg-blue-100 p-2 rounded-full">
-                    <Languages className="h-5 w-5 text-blue-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-medium">Grammar Fixer</h3>
-                    <p className="text-sm text-muted-foreground">Fix grammar and improve writing</p>
-                  </div>
-                </Link>
-                <Link 
-                  href="/text-summarizer" 
-                  className="p-4 border rounded-lg hover:bg-blue-50 transition-colors flex items-center gap-3"
-                >
-                  <div className="bg-blue-100 p-2 rounded-full">
-                    <Globe className="h-5 w-5 text-blue-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-medium">Text Summarizer</h3>
-                    <p className="text-sm text-muted-foreground">Condense text into concise summaries</p>
-                  </div>
-                </Link>
-                <Link 
-                  href="/chatbot" 
-                  className="p-4 border rounded-lg hover:bg-blue-50 transition-colors flex items-center gap-3"
-                >
-                  <div className="bg-blue-100 p-2 rounded-full">
-                    <Globe className="h-5 w-5 text-blue-600" />
-                  </div>
-                  <div>
-                    <h3 className="font-medium">AI Chatbot</h3>
-                    <p className="text-sm text-muted-foreground">Chat with our AI assistant</p>
-                  </div>
-                </Link>
+            {/* Ad Banner */}
+            {/* <NativeBannerAd /> */}
+
+            <article className="prose max-w-none mb-8">
+              <h1 className="text-3xl font-bold mb-4 flex items-center gap-2">
+                <FileEdit className="h-6 w-6 text-primary" />
+                AI Translator Tool
+              </h1>
+
+              <p className="mb-4">
+                Break language barriers instantly with our powerful AI
+                Translator. Whether you're communicating with global customers,
+                translating web content, or simply learning a new language, our
+                AI-driven tool provides accurate, natural-sounding translations
+                in seconds—without the complexity of traditional translation
+                software.
+              </p>
+
+              <div className="bg-zinc-50 p-4 border rounded-md mb-6">
+                <h2 className="text-xl font-semibold flex items-center gap-2 mb-3">
+                  <Star className="h-5 w-5 text-amber-500" />
+                  Why Use Our AI Translator?
+                </h2>
+                <ul className="list-disc pl-5 space-y-2">
+                  <li>Translate instantly between multiple languages</li>
+                  <li>
+                    Maintain the natural flow and tone of original content
+                  </li>
+                  <li>
+                    Ideal for business, education, travel, and personal use
+                  </li>
+                  <li>Saves time and reduces the risk of miscommunication</li>
+                  <li>
+                    No need for language expertise—our AI handles the nuance
+                  </li>
+                </ul>
               </div>
+
+              <div className="grid md:grid-cols-2 gap-6 mb-8">
+                <div className="border p-4 rounded-md">
+                  <h3 className="font-medium flex items-center gap-2 mb-2">
+                    <Clock className="h-4 w-4 text-blue-600" />
+                    <span>Quick & Easy to Use</span>
+                  </h3>
+                  <p>
+                    Just type or paste your text, choose the source and target
+                    languages, and our AI will generate a fluent, context-aware
+                    translation. You can then copy, refine, or directly use the
+                    translated text for any purpose.
+                  </p>
+                </div>
+                <div className="border p-4 rounded-md">
+                  <h3 className="font-medium flex items-center gap-2 mb-2">
+                    <ThumbsUp className="h-4 w-4 text-green-600" />
+                    <span>Human-like Quality</span>
+                  </h3>
+                  <p>
+                    Unlike traditional tools that deliver robotic or awkward
+                    translations, our AI understands tone, intent, and
+                    structure—producing output that feels authentic and
+                    native-like. Perfect for both casual and professional use.{" "}
+                  </p>
+                </div>
+              </div>
+
+              <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+                <HelpCircle className="h-5 w-5 text-primary" />
+                How to Use the AI Translator
+              </h2>
+              <ul className="list-disc pl-5 space-y-2">
+                <li>Input your original text</li>
+                <li>Select the source and target languages</li>
+                <li>Click "Translate" to generate instant results</li>
+                <li>Review and use the translated content wherever you need</li>
+              </ul>
+            </article>
+
+            <div className="mt-10 border-t pt-6">
+              <h3 className="text-lg font-medium mb-3 flex items-center gap-2">
+                <Settings className="h-4 w-4 text-zinc-600" />
+                Tips for Better Translation Results
+              </h3>
+              <ul className="list-disc pl-5 space-y-2">
+                <li>Be clear and specific with your input text</li>
+                <li>
+                  Avoid slang, idioms, or cultural references when accuracy is
+                  essential{" "}
+                </li>
+                <li>
+                  Specify the context if needed (e.g., business, travel,
+                  technical)
+                </li>
+                <li>
+                  Always review translations for tone and correctness,
+                  especially in sensitive contexts
+                </li>
+              </ul>
+              <p className="mt-4 text-sm text-zinc-500 flex items-center gap-2">
+                <Send className="h-3 w-3" />
+                While our AI produces high-quality content, we recommend
+                reviewing all generated emails before sending them to ensure
+                they perfectly match your intentions and voice.
+              </p>
             </div>
           </main>
         </div>
       </div>
     </>
-  )
-} 
+  );
+}

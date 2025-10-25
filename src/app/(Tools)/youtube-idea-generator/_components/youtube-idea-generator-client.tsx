@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button"
 import { ChevronsUpDown, Youtube, Video, Film, Camera, Play, Zap } from "lucide-react"
 import { useIsMobile } from "@/hooks/use-mobile"
 import Link from "next/link"
-
+import NativeBannerAd from "@/components/ads/NativeBannerAd";
 export default function YouTubeIdeaGeneratorClient() {
   const [generatedIdeas, setGeneratedIdeas] = useState("")
   const [isLoading, setIsLoading] = useState(false)
@@ -159,14 +159,16 @@ Format each idea with clear sections using markdown headers (##) and bullet poin
           onOpenChange={setIsOpen}
           className="w-full space-y-4"
         >
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold text-gray-800">Generate YouTube Video Ideas</h2>
-            <CollapsibleTrigger asChild>
-              <Button variant="ghost" size="sm" className="w-9 p-0">
-                <ChevronsUpDown className="h-4 w-4" />
-                <span className="sr-only">Toggle</span>
-              </Button>
-            </CollapsibleTrigger>
+          <div className="flex items-center justify-center relative w-full">
+            <h2 className="text-2xl font-bold text-gray-800 text-center">Generate YouTube Video Ideas</h2>
+            <div className="absolute right-0">
+              <CollapsibleTrigger asChild>
+                <Button variant="ghost" size="sm" className="w-9 p-0">
+                  <ChevronsUpDown className="h-4 w-4" />
+                  <span className="sr-only">Toggle</span>
+                </Button>
+              </CollapsibleTrigger>
+            </div>
           </div>
 
           <CollapsibleContent className="space-y-4">
@@ -214,6 +216,9 @@ Format each idea with clear sections using markdown headers (##) and bullet poin
             </div>
           </div>
         )}
+
+        {/* Ad Banner */}
+        <NativeBannerAd />
 
         {/* SEO Content - Server-side rendered */}
         <div className="mt-12 prose prose-gray max-w-none">

@@ -1,21 +1,19 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import {
   Menu,
-  Mail,
   MessagesSquare,
   ImageIcon,
   Box,
-  Youtube,
   Code,
   FileText,
   PenTool,
@@ -24,142 +22,83 @@ import {
   Lightbulb,
   Settings,
   Search,
-  Menu as MenuIcon,
   Rocket,
   Video,
   Newspaper,
   Smartphone,
   Package,
   Globe,
+  MapPin,
+  Target,
+  Linkedin,
+  Presentation,
+  Users,
+  Scale,
+  Cookie,
+  ReceiptText,
 } from "lucide-react";
-import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+} from "@/components/ui/tooltip";
+import { categories as categoryDefs, tools as toolDefs } from "@/config/tools";
 
-// Tool interface definition
-interface Tool {
-  name: string;
-  href: string;
-  icon: React.ReactNode;
-}
-
-// List of AI tools
-const aiTools: Tool[] = [
-  {
-    name: "Ask AIToolbox",
-    href: "/chatbot",
-    icon: <MessagesSquare className="h-5 w-5" />,
-  },
-  {
-    name: "Prompt Generator",
-    href: "/prompt-generator",
-    icon: <PenTool className="h-5 w-5" />,
-  },
-  {
-    name: "AI Email Writer",
-    href: "/email-writer",
-    icon: <Mail className="h-5 w-5" />,
-  },
-  {
-    name: "AI Translator",
-    href: "/ai-translator",
-    icon: <Globe className="h-5 w-5" />,
-  },
-  {
-    name: "Image Generator",
-    href: "/image-generator",
-    icon: <ImageIcon className="h-5 w-5" />,
-  },
-  {
-    name: "Logo Generator",
-    href: "/logo-generator",
-    icon: <Box className="h-5 w-5" />,
-  },
-  {
-    name: "YouTube Summarizer",
-    href: "/youtube-summarizer",
-    icon: <Youtube className="h-5 w-5" />,
-  },
-  {
-    name: "Code Explainer",
-    href: "/code-explainer",
-    icon: <Code className="h-5 w-5" />,
-  },
-  {
-    name: "Text Summarizer",
-    href: "/text-summarizer",
-    icon: <FileText className="h-5 w-5" />,
-  },
-  {
-    name: "Blog Writer",
-    href: "/blog-writer",
-    icon: <PenTool className="h-5 w-5" />,
-  },
-  {
-    name: "Grammar Fixer",
-    href: "/grammar-fixer",
-    icon: <Check className="h-5 w-5" />,
-  },
-  {
-    name: "Resume Builder",
-    href: "/resume-builder",
-    icon: <FileSpreadsheet className="h-5 w-5" />,
-  },
-  {
-    name: "Idea Generator",
-    href: "/idea-generator",
-    icon: <Lightbulb className="h-5 w-5" />,
-  },
-  {
-    name: "Startup Ideas",
-    href: "/startup-idea-generator",
-    icon: <Rocket className="h-5 w-5" />,
-  },
-  {
-    name: "YouTube Ideas",
-    href: "/youtube-idea-generator",
-    icon: <Video className="h-5 w-5" />,
-  },
-  {
-    name: "Blog Ideas",
-    href: "/blog-idea-generator",
-    icon: <Newspaper className="h-5 w-5" />,
-  },
-  {
-    name: "App Ideas",
-    href: "/app-idea-generator",
-    icon: <Smartphone className="h-5 w-5" />,
-  },
-  {
-    name: "Product Ideas",
-    href: "/product-idea-generator",
-    icon: <Package className="h-5 w-5" />,
-  },
-  {
-    name: "Blog",
-    href: "/blog",
-    icon: <PenTool className="h-5 w-5" />,
-  },
-];
+// Category icons
+const categoryIcon: Record<string, React.ComponentType<{ className?: string }>> = {
+  writing: PenTool,
+  communication: MessagesSquare,
+  visual: ImageIcon,
+  content: FileText,
+  development: Code,
+  professional: FileSpreadsheet,
+  creativity: Lightbulb,
+  travel: MapPin,
+  learning: Target,
+  community: Users,
+  legal: Scale,
+};
 
 export default function Sidebar() {
-  const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [isCollapsed, setIsCollapsed] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
   const isMobile = useIsMobile();
 
-  // Simulate loading state
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1200);
-
-    return () => clearTimeout(timer);
+  const grouped = useMemo(() => {
+    const byCat = new Map<string, { label: string; ids: string[] }>();
+    const labelMap = new Map(categoryDefs.map((c) => [c.id, c.label] as const));
+    for (const c of categoryDefs) byCat.set(c.id, { label: c.label, ids: [] });
+    for (const t of toolDefs) {
+      if (!byCat.has(t.category)) continue;
+      byCat.get(t.category)!.ids.push(t.href);
+    }
+    return byCat;
   }, []);
 
-  // Filter tools based on search query (disabled when collapsed)
-  const filteredTools = aiTools.filter((tool) =>
-    isCollapsed ? true : tool.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredCategories = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const result: { id: string; label: string; count: number }[] = [];
+    for (const [id, { label, ids }] of grouped.entries()) {
+      if (!q) {
+        if (ids.length > 0) result.push({ id, label, count: ids.length });
+        continue;
+      }
+      // match category label or any tool name in that category
+      const nameMatch = toolDefs.some(
+        (t) => t.category === id && t.name.toLowerCase().includes(q)
+      );
+      if (label.toLowerCase().includes(q) || nameMatch) {
+        result.push({ id, label, count: ids.length });
+      }
+    }
+    return result;
+  }, [grouped, searchQuery]);
+
+  const onNavigateCategory = (catId: string) => {
+    router.push(catId ? `/?category=${catId}` : "/");
+  };
 
   const sidebarContent = (
     <div className="h-full flex flex-col">
@@ -185,76 +124,93 @@ export default function Sidebar() {
             className={cn("ml-2", isCollapsed && "mx-auto")}
             onClick={() => setIsCollapsed((prev) => !prev)}
           >
-            <MenuIcon className="h-5 w-5" />
+            <Menu className="h-5 w-5" />
             <span className="sr-only">Toggle sidebar width</span>
           </Button>
         )}
       </div>
-      
+
       {/* Scrollable Tools List - CALCULATED HEIGHT */}
       <div className="flex-1 overflow-hidden">
-        <div 
+        <div
           className="h-full overflow-y-auto px-2 py-2 sidebar-scrollbar"
-          style={{ 
-            maxHeight: 'calc(100% - 0px)',
-            scrollbarWidth: 'thin',
-            scrollbarColor: 'hsl(var(--border)) transparent'
+          style={{
+            maxHeight: "calc(100% - 0px)",
+            scrollbarWidth: "thin",
+            scrollbarColor: "hsl(var(--border)) transparent",
           }}
         >
           <div className="space-y-1">
-            {isLoading ? (
-              // Skeleton loading state
-              Array(17)
-                .fill(0)
-                .map((_, i) => (
-                  <div key={i} className="flex items-center gap-3 py-1 px-2">
-                    <Skeleton className="h-5 w-5 rounded" />
-                    {!isCollapsed && <Skeleton className="h-4 flex-1" />}
-                  </div>
-                ))
-            ) : filteredTools.length === 0 ? (
+            {filteredCategories.length === 0 ? (
               <div className="text-center text-sm text-muted-foreground py-4">
-                No tools found
+                No categories found
               </div>
-            ) : (
-              // Actual tools list
-              filteredTools.map((tool) => (
-                <Tooltip key={tool.name} delayDuration={200}>
-                  <TooltipTrigger asChild>
-                    <Link
-                      href={tool.href}
-                      className={cn(
-                        "flex items-center rounded-md px-3 py-2 text-sm transition-colors hover:bg-accent hover:text-accent-foreground",
-                        pathname === tool.href
-                          ? "bg-accent text-accent-foreground"
-                          : "transparent",
-                        isCollapsed ? "justify-center" : "gap-3"
-                      )}
-                    >
-                      {tool.icon}
-                      {!isCollapsed && <span>{tool.name}</span>}
-                    </Link>
-                  </TooltipTrigger>
-                  {isCollapsed && (
+            ) : isCollapsed ? (
+              filteredCategories.map(({ id, label, count }) => {
+                const Icon = categoryIcon[id] ?? FileText;
+                const active = false; // collapsed view does not show active states per-category
+                return (
+                  <Tooltip key={id} delayDuration={200}>
+                    <TooltipTrigger asChild>
+                      <button
+                        onClick={() => onNavigateCategory(id)}
+                        className={cn(
+                          "w-full flex items-center justify-center rounded-md px-3 py-2 text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+                        )}
+                      >
+                        <Icon className="h-5 w-5" />
+                      </button>
+                    </TooltipTrigger>
                     <TooltipContent side="right" className="capitalize">
-                      {tool.name}
+                      {label} ({count})
                     </TooltipContent>
-                  )}
-                </Tooltip>
-              ))
+                  </Tooltip>
+                );
+              })
+            ) : (
+              <Accordion type="single" collapsible className="w-full">
+                {filteredCategories.map(({ id, label, count }) => {
+                  const Icon = categoryIcon[id] ?? FileText;
+                  return (
+                    <AccordionItem key={id} value={id} className="border-none">
+                      <Tooltip delayDuration={200}>
+                        <TooltipTrigger asChild>
+                          <AccordionTrigger className="px-3 py-2 hover:no-underline">
+                            <div className="flex items-center gap-3">
+                              <Icon className="h-5 w-5" />
+                              <span className="text-sm">{label}</span>
+                            </div>
+                          </AccordionTrigger>
+                        </TooltipTrigger>
+                        <TooltipContent side="right" className="capitalize">
+                          {label} ({count})
+                        </TooltipContent>
+                      </Tooltip>
+                      <AccordionContent className="px-3 pb-2">
+                        <Button size="sm" variant="outline" className="w-full justify-start" onClick={() => onNavigateCategory(id)}>
+                          View all {label} ({count})
+                        </Button>
+                      </AccordionContent>
+                    </AccordionItem>
+                  );
+                })}
+              </Accordion>
             )}
           </div>
         </div>
       </div>
-      
+
       {/* Settings Button - FIXED HEIGHT */}
-      <div className="h-16 flex-shrink-0 bg-background border-t p-3 flex items-center">
+      <div className="h-14 flex-shrink-0 bg-background border-t p-3 flex flex-col items-center">
         <Tooltip delayDuration={200}>
           <TooltipTrigger asChild>
             <Link href="/settings" className="w-full">
               <Button
                 variant="outline"
-                className={cn("w-full gap-2", isCollapsed ? "justify-center" : "justify-start")}
+                className={cn(
+                  "w-full gap-2",
+                  isCollapsed ? "justify-center" : "justify-start"
+                )}
                 size="sm"
               >
                 <Settings className="h-4 w-4" />
@@ -262,7 +218,9 @@ export default function Sidebar() {
               </Button>
             </Link>
           </TooltipTrigger>
-          {isCollapsed && <TooltipContent side="right">Settings</TooltipContent>}
+          {isCollapsed && (
+            <TooltipContent side="right">Settings</TooltipContent>
+          )}
         </Tooltip>
       </div>
     </div>
@@ -287,9 +245,9 @@ export default function Sidebar() {
     <>
       <Sheet>
         <SheetTrigger asChild>
-          <Button 
-            variant="outline" 
-            size="icon" 
+          <Button
+            variant="outline"
+            size="icon"
             className="fixed top-3 left-4 z-40 md:hidden"
           >
             <Menu className="h-5 w-5" />

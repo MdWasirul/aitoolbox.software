@@ -1,12 +1,17 @@
-"use client";
+import { Metadata } from "next";
+import ProductIdeaGeneratorClient from "./_components/product-idea-generator-client";
 
-import { ComingSoon } from "@/components/ui/coming-soon";
+export const metadata: Metadata = {
+  title: "AI Product Ideas - Generate Marketable Product Concepts",
+  description:
+    "Generate innovative, marketable product ideas tailored to your industry, audience, and goals with our AI-powered Product Ideas tool.",
+  openGraph: {
+    title: "AI Product Ideas - Generate Marketable Product Concepts",
+    description:
+      "Generate innovative, marketable product ideas tailored to your industry, audience, and goals with our AI-powered Product Ideas tool.",
+  },
+};
 
 export default function ProductIdeaGeneratorPage() {
-  return (
-    <ComingSoon 
-      title="Business & Product Idea Generator"
-      description="Generate innovative business and product ideas for any market or industry with AI."
-    />
-  );
-} 
+  return <ProductIdeaGeneratorClient />;
+}

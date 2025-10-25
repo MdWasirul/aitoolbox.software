@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import BlogWriterForm from "./blog-writer-form";
 import BlogWriterOutput from "./blog-writer-output";
 import { toast } from "sonner";
-
+import NativeBannerAd from "@/components/ads/NativeBannerAd";
 export interface BlogWriterResult {
   title: string;
   content: string;
@@ -80,9 +80,9 @@ export default function BlogWriterClient() {
 
   return (
     <div className="container mx-auto py-6 space-y-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold">Blog Writer</h1>
-        <p className="text-muted-foreground">
+      <div className="flex flex-col items-center text-center gap-2 md:items-start md:text-left">
+        <h1 className="text-3xl font-bold">AI Blog Writer</h1>
+        <p className="text-muted-foreground max-w-md">
           Create engaging blog articles with AI assistance
         </p>
       </div>
@@ -119,8 +119,11 @@ export default function BlogWriterClient() {
               </CardContent>
             </Card>
           </div>
-        </TabsContent>
         
+        </TabsContent>
+        {/* Ad Banner */}
+        <NativeBannerAd />
+
         <TabsContent value="about">
           <Card>
             <CardHeader>

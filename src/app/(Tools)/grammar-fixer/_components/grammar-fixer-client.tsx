@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import GrammarFixerForm from "./grammar-fixer-form";
 import GrammarFixerOutput from "./grammar-fixer-output";
 import { toast } from "sonner";
-
+import NativeBannerAd from "@/components/ads/NativeBannerAd";
 export interface GrammarFixerResult {
   originalText: string;
   correctedText: string;
@@ -88,9 +88,9 @@ export default function GrammarFixerClient() {
 
   return (
     <div className="container mx-auto py-6 space-y-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold">Grammar Fixer</h1>
-        <p className="text-muted-foreground">
+      <div className="flex flex-col items-center text-center gap-2 md:items-start md:text-left">
+        <h1 className="text-3xl font-bold">AI Grammar Fixer</h1>
+        <p className="text-muted-foreground max-w-md">
           Fix grammar, spelling, and punctuation errors in your text
         </p>
       </div>
@@ -128,7 +128,9 @@ export default function GrammarFixerClient() {
             </Card>
           </div>
         </TabsContent>
-        
+        {/* Ad Banner */}
+       <NativeBannerAd />
+
         <TabsContent value="about">
           <Card>
             <CardHeader>

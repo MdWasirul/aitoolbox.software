@@ -1,12 +1,11 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import Image from "next/image";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Mail,
   MessagesSquare,
@@ -19,116 +18,123 @@ import {
   Check,
   FileSpreadsheet,
   Lightbulb,
+  FileUser,
   Search,
   Globe,
+  Linkedin,
+  Presentation,
+  Video,
+  Newspaper,
+  Target,
+  Briefcase,
+  Rocket,
+  Smartphone,
+  Package,
+  MapPin,
+  Users,
+  Scale,
+  Cookie,
+  ReceiptText,
 } from "lucide-react";
+import { categories as categoryDefs, tools as toolDefs, ToolMeta } from "@/config/tools";
+import Link from "next/link";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { Client, Databases } from "appwrite";
+import { getPublicFileViewUrl } from "@/lib/appwrite";
 
-// List of AI tools
-const aiTools = [
-  {
-    name: "AI Email Writer",
-    href: "/email-writer",
-    icon: <Mail className="h-6 w-6" />,
-    description: "Write professional emails with AI assistance",
-    category: "writing"
-  },
-  {
-    name: "GPT Chatbot",
-    href: "/chatbot",
-    icon: <MessagesSquare className="h-6 w-6" />,
-    description: "Interactive AI chatbot for conversations",
-    category: "communication"
-  },
-  {
-    name: "AI Translator",
-    href: "/ai-translator",
-    icon: <Globe className="h-6 w-6" />,
-    description: "Translate text between multiple languages",
-    category: "writing"
-  },
-  {
-    name: "Image Generator",
-    href: "/image-generator",
-    icon: <ImageIcon className="h-6 w-6" />,
-    description: "Create unique AI-generated images",
-    category: "visual"
-  },
-  {
-    name: "Logo Generator",
-    href: "/logo-generator",
-    icon: <Box className="h-6 w-6" />,
-    description: "Design professional logos with AI",
-    category: "visual"
-  },
-  {
-    name: "YouTube Summarizer",
-    href: "/youtube-summarizer",
-    icon: <Youtube className="h-6 w-6" />,
-    description: "Get quick summaries of YouTube videos",
-    category: "content"
-  },
-  {
-    name: "Code Explainer",
-    href: "/code-explainer",
-    icon: <Code className="h-6 w-6" />,
-    description: "Understand code snippets easily",
-    category: "development"
-  },
-  {
-    name: "Text Summarizer",
-    href: "/text-summarizer",
-    icon: <FileText className="h-6 w-6" />,
-    description: "Summarize long texts quickly",
-    category: "content"
-  },
-  {
-    name: "Blog Writer",
-    href: "/blog-writer",
-    icon: <PenTool className="h-6 w-6" />,
-    description: "Create engaging blog content",
-    category: "writing"
-  },
-  {
-    name: "Grammar Fixer",
-    href: "/grammar-fixer",
-    icon: <Check className="h-6 w-6" />,
-    description: "Fix grammar and improve writing",
-    category: "writing"
-  },
-  {
-    name: "Resume Builder",
-    href: "/resume-builder",
-    icon: <FileSpreadsheet className="h-6 w-6" />,
-    description: "Create professional resumes",
-    category: "professional"
-  },
-  {
-    name: "Idea Generator",
-    href: "/idea-generator",
-    icon: <Lightbulb className="h-6 w-6" />,
-    description: "Generate creative ideas",
-    category: "creativity"
-  },
-];
+// Build categories list from central registry (ordered)
+const categories = categoryDefs
+  .slice()
+  .sort((a, b) => a.order - b.order)
+  .map((c) => c.id);
 
-const categories = [...new Set(aiTools.map(tool => tool.category))];
+// Icon mapping from registry icon ids to components
+const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+  MessagesSquare,
+  Mail,
+  Globe,
+  PenTool,
+  Check,
+  FileUser,
+  Siren: FileText, // fallback if Siren is not imported; adjust if needed
+  Linkedin,
+  Pen: PenTool,
+  ImageIcon,
+  Box,
+  Youtube,
+  Presentation,
+  FileText,
+  Video,
+  Newspaper,
+  Code,
+  Target,
+  FileSpreadsheet,
+  Briefcase,
+  Lightbulb,
+  Rocket,
+  Smartphone,
+  Package,
+  MapPin,
+  Users,
+  Scale,
+  Cookie,
+  ReceiptText,
+};
 
 export default function Home() {
-  const [isLoading, setIsLoading] = useState(true);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [latestBlogs, setLatestBlogs] = useState<any[]>([]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1500);
-
-    return () => clearTimeout(timer);
+    const endpoint = process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT;
+    const projectId = process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID;
+    
+    if (!endpoint || !projectId) return;
+    
+    const client = new Client().setEndpoint(endpoint).setProject(projectId);
+    const databases = new Databases(client);
+    (async () => {
+      try {
+        const res: any = await databases.listDocuments("content", "blogs");
+        // Sort by creation date and take first 6
+        const sortedBlogs = (res.documents || []).sort((a: any, b: any) => 
+          new Date(b.$createdAt).getTime() - new Date(a.$createdAt).getTime()
+        ).slice(0, 6);
+        setLatestBlogs(sortedBlogs);
+      } catch {}
+    })();
   }, []);
 
-  const filteredTools = aiTools.filter(tool => {
-    const matchesSearch = tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         tool.description.toLowerCase().includes(searchQuery.toLowerCase());
+  // Sync selected category with ?category= param
+  useEffect(() => {
+    const categoryParam = searchParams?.get("category");
+    if (categoryParam) {
+      setSelectedCategory(categoryParam);
+    } else {
+      setSelectedCategory("all");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  const updateCategoryInUrl = (category: string) => {
+    const params = new URLSearchParams(searchParams?.toString());
+    if (!category || category === "all") {
+      params.delete("category");
+      setSelectedCategory("all");
+    } else {
+      params.set("category", category);
+      setSelectedCategory(category);
+    }
+    const query = params.toString();
+    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
+
+  const filteredTools = toolDefs.filter((tool) => {
+    const matchesSearch = tool.name.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = selectedCategory === "all" || tool.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
@@ -178,7 +184,7 @@ export default function Home() {
           <div className="flex flex-wrap gap-2">
             <Button
               variant={selectedCategory === "all" ? "default" : "outline"}
-              onClick={() => setSelectedCategory("all")}
+              onClick={() => updateCategoryInUrl("all")}
               className="text-xs sm:text-sm"
               size="sm"
             >
@@ -188,7 +194,7 @@ export default function Home() {
               <Button
                 key={category}
                 variant={selectedCategory === category ? "default" : "outline"}
-                onClick={() => setSelectedCategory(category)}
+                onClick={() => updateCategoryInUrl(category)}
                 className="text-xs cursor-pointer sm:text-sm capitalize"
                 size="sm"
               >
@@ -200,45 +206,33 @@ export default function Home() {
 
         {/* Tools Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-8">
-          {isLoading ? (
-            // Skeleton Loading
-            Array(9).fill(null).map((_, index) => (
-              <Card key={index} className="p-4">
-                <div className="space-y-2">
-                  <Skeleton className="h-10 w-10 rounded-lg" />
-                  <Skeleton className="h-5 w-3/4" />
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-1/2" />
-                </div>
-              </Card>
-            ))
-          ) : filteredTools.length === 0 ? (
+          {filteredTools.length === 0 ? (
             <div className="col-span-full text-center py-8 text-muted-foreground">
               No tools found matching your search
             </div>
           ) : (
-            filteredTools.map((tool) => (
-              <Card 
-                key={tool.name}
-                className="p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 group cursor-pointer"
-              >
-                <a href={tool.href} className="space-y-2">
-                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                    {React.cloneElement(tool.icon, { className: 'h-5 w-5' })}
-                  </div>
-                  <h3 className="text-base sm:text-lg font-semibold group-hover:text-primary transition-colors">
-                    {tool.name}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2">
-                    {tool.description}
-                  </p>
-                  <div className="flex items-center text-primary text-sm">
-                    Try now
-                    <span className="ml-2 transition-transform group-hover:translate-x-1">→</span>
-                  </div>
-                </a>
-              </Card>
-            ))
+            filteredTools.map((tool) => {
+              const Icon = iconMap[tool.icon] ?? FileText;
+              return (
+                <Card
+                  key={`${tool.name}-${tool.href}`}
+                  className="p-4 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 group cursor-pointer"
+                >
+                  <a href={tool.href} className="space-y-2">
+                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <h3 className="text-base sm:text-lg font-semibold group-hover:text-primary transition-colors">
+                      {tool.name}
+                    </h3>
+                    <div className="flex items-center text-primary text-sm">
+                      Try now
+                      <span className="ml-2 transition-transform group-hover:translate-x-1">→</span>
+                    </div>
+                  </a>
+                </Card>
+              );
+            })
           )}
         </div>
 
